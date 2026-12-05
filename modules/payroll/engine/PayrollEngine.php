@@ -69,6 +69,16 @@ class PayrollEngine
 
 
 
+    // Biểu thuế 5 bậc theo Luật Thuế TNCN số 109/2025/QH15, áp dụng từ kỳ tính thuế 2026.
+    const PIT_BRACKETS_2026 = [
+        [10_000_000,  0.05],
+        [30_000_000,  0.10],
+        [60_000_000,  0.20],
+        [100_000_000, 0.30],
+        [PHP_INT_MAX, 0.35],
+    ];
+
+    // Biểu thuế 7 bậc cũ, giữ lại để tính lại các kỳ lương đến hết năm 2025.
     const PIT_BRACKETS = [
 
         [5_000_000,   0.05],
@@ -519,7 +529,7 @@ class PayrollEngine
             : 0;
         $pitAmount = $flatPit
             ? $flatPitAmount
-            : ($hasResignation ? $resignationPitAmount : $this->calcPIT($taxableIncome));
+            : ($hasResignation ? $resignationPitAmount : $this->calcPIT($taxableIncome, $periodYear));
 
 
 
@@ -1352,7 +1362,7 @@ class PayrollEngine
 
 
 
-    private function calcPIT(int $taxableIncome): int
+    private function calcPIT(int $taxableIncome, int $periodYear = 2026): int
 
     {
 
@@ -1360,7 +1370,9 @@ class PayrollEngine
 
         $tax = 0; $prev = 0;
 
-        foreach (self::PIT_BRACKETS as [$limit, $rate]) {
+        $brackets = $periodYear >= 2026 ? self::PIT_BRACKETS_2026 : self::PIT_BRACKETS;
+
+        foreach ($brackets as [$limit, $rate]) {
 
             if ($taxableIncome <= $prev) break;
 
