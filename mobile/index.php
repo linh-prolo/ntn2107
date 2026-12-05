@@ -389,6 +389,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $existStmt = $pdo->prepare("SELECT id, check_in FROM attendance_logs WHERE user_id = ? AND work_date = ?");
         $existStmt->execute([$user['id'], $today]);
         $existing = $existStmt->fetch(PDO::FETCH_ASSOC);
+        if ($existing && !empty($existing['check_in'])) {
+            setFlash('warning', 'Bạn đã chấm công vào hôm nay lúc ' . date('H:i', strtotime($existing['check_in'])) . '. Không ghi nhận lại.');
+            header('Location: /erp/mobile/index.php');
+            exit();
+        }
 
         try {
             if ($existing) {
@@ -420,6 +425,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             } catch (Throwable $e2) {
                 error_log('mobile check_in fallback failed: ' . $e2->getMessage());
+                setFlash('danger', 'Chấm công vào ca KHÔNG thành công do lỗi hệ thống. Vui lòng thử lại hoặc báo quản lý.');
+                header('Location: /erp/mobile/index.php');
+                exit();
             }
         }
 
@@ -516,8 +524,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->prepare("UPDATE attendance_logs SET check_out = ?, work_hours = ROUND(TIMESTAMPDIFF(MINUTE, check_in, ?) / 60, 2), early_leave = ?, early_leave_minutes = ? WHERE id = ? AND check_out IS NULL")
                     ->execute([$now, $now, $earlyLeave, $earlyMinutes, $openLogId]);
             }
+            setFlash('success', 'Chấm công ra ca thành công lúc ' . date('H:i') . $flagMsg);
+        } else {
+            setFlash('danger', 'Không tìm thấy lượt chấm công vào đang mở nên chưa ghi nhận giờ ra. Vui lòng báo quản lý để bổ sung công.');
         }
-        setFlash('success', 'Chấm công ra ca thành công lúc ' . date('H:i') . $flagMsg);
     }
 
     header('Location: /erp/mobile/index.php');

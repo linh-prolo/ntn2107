@@ -82,13 +82,18 @@ final class PayrollFixturePDO extends PDO
         $nonHoliday = empty($this->fixture['profile']['resignation_date'])
             ? " AND work_date NOT IN ($holidayList)" : '';
         $queries['attendance'] = "SELECT COUNT(CASE WHEN check_in IS NOT NULL
-            AND DAYOFWEEK(work_date) != 1 $nonHoliday THEN 1 END) AS actual_workdays,
-            COALESCE(SUM(CASE WHEN is_late = 1 AND DAYOFWEEK(work_date) != 1
+            AND DAYOFWEEK(work_date) != 1 AND check_out IS NOT NULL $nonHoliday THEN 1 END) AS actual_workdays,
+            COALESCE(SUM(CASE WHEN is_late = 1 AND DAYOFWEEK(work_date) != 1 AND check_out IS NOT NULL
             $nonHoliday THEN late_minutes ELSE 0 END), 0) AS total_late_minutes,
-            COALESCE(SUM(CASE WHEN early_leave = 1 AND DAYOFWEEK(work_date) != 1
+            COALESCE(SUM(CASE WHEN early_leave = 1 AND DAYOFWEEK(work_date) != 1 AND check_out IS NOT NULL
             $nonHoliday THEN early_leave_minutes ELSE 0 END), 0) AS total_early_minutes,
+            COALESCE(SUM(CASE WHEN (is_late = 1 OR early_leave = 1)
+            AND DAYOFWEEK(work_date) != 1 AND check_out IS NOT NULL $nonHoliday
+            THEN GREATEST(0, (CASE WHEN is_late = 1 THEN late_minutes ELSE 0 END)
+            + (CASE WHEN early_leave = 1 THEN early_leave_minutes ELSE 0 END) - 5)
+            ELSE 0 END), 0) AS chargeable_late_early_minutes,
             GROUP_CONCAT(CASE WHEN (is_late = 1 OR early_leave = 1)
-            AND DAYOFWEEK(work_date) != 1 $nonHoliday THEN CONCAT(
+            AND DAYOFWEEK(work_date) != 1 AND check_out IS NOT NULL $nonHoliday THEN CONCAT(
             DATE_FORMAT(work_date, '%%d/%%m'),
             CASE WHEN is_late = 1 AND early_leave = 1 THEN '(T+S)'
             WHEN is_late = 1 THEN '(T)' ELSE '(S)' END) END
@@ -312,7 +317,8 @@ function payrollPenaltyFixture(?int $flag): array
     $fixture = payrollFixture($flag);
     $fixture['attendance'] = [
         'actual_workdays' => 13, 'total_late_minutes' => 36,
-        'total_early_minutes' => 10, 'late_early_dates' => '02/06(T), 03/06(S)',
+        'total_early_minutes' => 10, 'chargeable_late_early_minutes' => 36,
+        'late_early_dates' => '02/06(T), 03/06(S)',
     ];
     $fixture['kpi'] = [
         ['salary_per_day' => 1_000_000, 'salary_actual' => 800_000, 'is_deducted' => 1, 'assign_date' => '2026-06-02'],
@@ -360,8 +366,8 @@ $tests['lump sum pays full contract without attendance'] = static function (): v
     payrollEqual(26, $engine->calcWorkingDays('2026-06-01', '2026-06-30'), 'known calendar days');
     payrollEqual(26, $result['working_days_standard'], 'standard days ignores stored 99');
     payrollEqual(26, $result['total_paid_days'], 'full paid days');
-    payrollEqual(1_425_000, $result['pit_amount'], 'progressive PIT');
-    payrollEqual(28_575_000, $result['net_salary'], 'net after PIT');
+    payrollEqual(950_000, $result['pit_amount'], 'progressive PIT');
+    payrollEqual(29_050_000, $result['net_salary'], 'net after PIT');
 };
 
 $tests['lump sum suppresses late and KPI deductions but preserves KPI bonus'] = static function (): void {
@@ -375,7 +381,7 @@ $tests['lump sum suppresses late and KPI deductions but preserves KPI bonus'] = 
     payrollEqual(300_000, $result['kpi_bonus'], 'KPI bonus retained');
     payrollEqual(1_000_000, $result['attendance_bonus'], 'attendance bonus retained despite failed KPI');
     payrollEqual(30_300_000, $result['gross_salary'], 'contract plus KPI bonus');
-    payrollEqual(28_830_000, $result['net_salary'], 'net without late/KPI deductions');
+    payrollEqual(29_320_000, $result['net_salary'], 'net without late/KPI deductions');
 };
 
 foreach ([
@@ -569,7 +575,7 @@ $tests['repeated recalculation preserves manual flag and values but refreshes au
         payrollEqual($otMealDeduction, $slip['ot_meal_deduction'], 'OT meal deduction refreshed');
         payrollEqual($deductDays, $slip['ot_meal_deduct_days'], 'OT meal deduction days refreshed');
         payrollEqual(50_225_000 + $otMealBonus, $slip['gross_salary'], 'new gross replaces stale total');
-        payrollEqual(45_700_000 + $otMealBonus - $otMealDeduction, $slip['net_salary'],
+        payrollEqual(46_175_000 + $otMealBonus - $otMealDeduction, $slip['net_salary'],
             'fresh deduction applied once without changing manual earnings or PIT');
         payrollEqual(PayrollEngine::calculateSlipTotals($slip),
             array_intersect_key($updates, array_flip(['gross_salary', 'net_salary', 'bank_transfer'])),

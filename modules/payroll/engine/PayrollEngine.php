@@ -69,6 +69,16 @@ class PayrollEngine
 
 
 
+    // Biểu thuế 5 bậc theo Luật Thuế TNCN số 109/2025/QH15, áp dụng từ kỳ tính thuế 2026.
+    const PIT_BRACKETS_2026 = [
+        [10_000_000,  0.05],
+        [30_000_000,  0.10],
+        [60_000_000,  0.20],
+        [100_000_000, 0.30],
+        [PHP_INT_MAX, 0.35],
+    ];
+
+    // Biểu thuế 7 bậc cũ, giữ lại để tính lại các kỳ lương đến hết năm 2025.
     const PIT_BRACKETS = [
 
         [5_000_000,   0.05],
@@ -269,7 +279,12 @@ class PayrollEngine
         $otNightHolidayHours = (float)($ot['ot_night_holiday_hours'] ?? 0);
 
 
-        $isLateWarning   = ($lateMinutes > self::LATE_GRACE_MINUTES);
+        // Số phút bị tính phạt sau khi đã miễn theo từng ngày.
+        $chargeableMinutes = isset($att['chargeable_late_early_minutes'])
+            ? (float)$att['chargeable_late_early_minutes']
+            : max(0.0, $lateMinutes - self::LATE_GRACE_MINUTES);
+
+        $isLateWarning   = ($chargeableMinutes > 0);
 
         $lateWarningNote = (string)($att['late_early_dates'] ?? '');
 
@@ -282,12 +297,13 @@ class PayrollEngine
             $totalLateMinutes  = 0;
             $totalEarlyMinutes = 0;
             $lateMinutes       = 0;
+            $chargeableMinutes = 0;
             $isLateWarning     = false;
             $lateWarningNote   = '';
         }
 
 
-        [$lateHours, $lateDeduction] = $this->calcLateDeduction($lateMinutes, $totalPerHour);
+        [$lateHours, $lateDeduction] = $this->calcLateDeduction($chargeableMinutes, $totalPerHour);
 
 
 
@@ -519,7 +535,7 @@ class PayrollEngine
             : 0;
         $pitAmount = $flatPit
             ? $flatPitAmount
-            : ($hasResignation ? $resignationPitAmount : $this->calcPIT($taxableIncome));
+            : ($hasResignation ? $resignationPitAmount : $this->calcPIT($taxableIncome, $periodYear));
 
 
 
@@ -1019,6 +1035,8 @@ class PayrollEngine
 
 
 
+    // Chỉ tính ngày công khi đã có giờ ra. Ngày quên chấm công ra = 0 công
+    // cho tới khi được bổ sung giờ ra (api/attendance/update.php).
     private function getAttendanceData(int $userId, string $from, string $to, bool $excludeHolidays = true): array
 
     {
@@ -1041,6 +1059,9 @@ class PayrollEngine
 
                 : implode(',', array_map(fn($d) => $this->pdo->quote($d), $holidays));
 
+            // Miễn LATE_GRACE_MINUTES phút cho MỖI NGÀY (trễ + về sớm), không cộng dồn cả tháng.
+            $graceMinutes = (int)self::LATE_GRACE_MINUTES;
+
             $nonHolidayCondition = $excludeHolidays ? " AND work_date NOT IN ($holidayList)" : '';
 
 
@@ -1055,6 +1076,8 @@ class PayrollEngine
 
                              AND DAYOFWEEK(work_date) != 1
 
+                             AND check_out IS NOT NULL
+
                              $nonHolidayCondition
 
                         THEN 1 END
@@ -1066,6 +1089,8 @@ class PayrollEngine
                         CASE WHEN is_late = 1
 
                              AND DAYOFWEEK(work_date) != 1
+
+                             AND check_out IS NOT NULL
 
                              $nonHolidayCondition
 
@@ -1079,17 +1104,33 @@ class PayrollEngine
 
                              AND DAYOFWEEK(work_date) != 1
 
+                             AND check_out IS NOT NULL
+
                              $nonHolidayCondition
 
                         THEN early_leave_minutes ELSE 0 END
 
                     ), 0) AS total_early_minutes,
 
+                    COALESCE(SUM(
+                        CASE WHEN (is_late = 1 OR early_leave = 1)
+                             AND DAYOFWEEK(work_date) != 1
+                             AND check_out IS NOT NULL
+                             $nonHolidayCondition
+                        THEN GREATEST(0,
+                            (CASE WHEN is_late = 1 THEN late_minutes ELSE 0 END)
+                            + (CASE WHEN early_leave = 1 THEN early_leave_minutes ELSE 0 END)
+                            - $graceMinutes)
+                        ELSE 0 END
+                    ), 0) AS chargeable_late_early_minutes,
+
                     GROUP_CONCAT(
 
                         CASE WHEN (is_late = 1 OR early_leave = 1)
 
                              AND DAYOFWEEK(work_date) != 1
+
+                             AND check_out IS NOT NULL
 
                              $nonHolidayCondition
 
@@ -1332,27 +1373,19 @@ class PayrollEngine
 
 
 
-    private function calcLateDeduction(float $totalMinutes, int $salaryPerHour): array
-
+    // $chargeableMinutes: số phút trễ/về sớm đã trừ phần được miễn mỗi ngày.
+    private function calcLateDeduction(float $chargeableMinutes, int $salaryPerHour): array
     {
+        if ($chargeableMinutes <= 0) return [0.0, 0];
 
-        if ($totalMinutes <= self::LATE_GRACE_MINUTES) return [0.0, 0];
-
-        $over      = $totalMinutes - self::LATE_GRACE_MINUTES;
-
-        $blocks    = (int)ceil($over / self::LATE_BLOCK_MINUTES);
-
+        $blocks    = (int)ceil($chargeableMinutes / self::LATE_BLOCK_MINUTES);
         $lateHours = round($blocks * (self::LATE_BLOCK_MINUTES / 60), 2);
-
         $deduction = (int)round($blocks * ($salaryPerHour / 2));
 
         return [$lateHours, $deduction];
-
     }
 
-
-
-    private function calcPIT(int $taxableIncome): int
+    private function calcPIT(int $taxableIncome, int $periodYear = 2026): int
 
     {
 
@@ -1360,7 +1393,9 @@ class PayrollEngine
 
         $tax = 0; $prev = 0;
 
-        foreach (self::PIT_BRACKETS as [$limit, $rate]) {
+        $brackets = $periodYear >= 2026 ? self::PIT_BRACKETS_2026 : self::PIT_BRACKETS;
+
+        foreach ($brackets as [$limit, $rate]) {
 
             if ($taxableIncome <= $prev) break;
 
@@ -1389,6 +1424,8 @@ class PayrollEngine
             'total_late_minutes'  => 0,
 
             'total_early_minutes' => 0,
+
+            'chargeable_late_early_minutes' => 0,
 
             'late_early_dates'    => '',
 
