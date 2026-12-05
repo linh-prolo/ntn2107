@@ -129,3 +129,14 @@ Nhập hàng (IQC) → Sản xuất (production_items cập nhật qty_done/qty_
 → Lịch sử giao hàng (delivery_history.php)
 ```
 
+
+---
+
+## App di động và API `api/mobile/`
+
+Mã nguồn app nằm trong `hr-app/` (xem `hr-app/README.md`). App dùng các endpoint JSON trong `api/mobile/`:
+
+- Xác thực bằng token gửi qua header `X-Auth-Token` (bảng `mobile_api_tokens`, chỉ lưu SHA-256 của token), không dùng session.
+- Thông báo đẩy: mọi dòng mới trong bảng `notifications` được `includes/push_service.php` gửi qua Expo Push.
+  Thêm cron mỗi phút cho `cron/push_notifications.php` để các thông báo phát sinh trên web cũng được đẩy.
+- Bảng và cột mới (`mobile_api_tokens`, `mobile_login_attempts`, `notifications.pushed_at`) được tạo tự động ở lần gọi API đầu tiên.

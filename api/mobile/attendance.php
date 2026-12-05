@@ -6,6 +6,8 @@ $user = mAuth();
 $pdo  = getDBConnection();
 
 if (mMethod() === 'POST') {
+    // Ảnh từ camera điện thoại có độ phân giải lớn, cần thêm bộ nhớ để thu nhỏ.
+    @ini_set('memory_limit', '512M');
     $body  = mBody();
     $lat   = isset($body['lat']) && is_numeric($body['lat']) ? (float)$body['lat'] : null;
     $lng   = isset($body['lng']) && is_numeric($body['lng']) ? (float)$body['lng'] : null;
