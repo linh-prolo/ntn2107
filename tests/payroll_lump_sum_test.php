@@ -82,13 +82,18 @@ final class PayrollFixturePDO extends PDO
         $nonHoliday = empty($this->fixture['profile']['resignation_date'])
             ? " AND work_date NOT IN ($holidayList)" : '';
         $queries['attendance'] = "SELECT COUNT(CASE WHEN check_in IS NOT NULL
-            AND DAYOFWEEK(work_date) != 1 $nonHoliday THEN 1 END) AS actual_workdays,
-            COALESCE(SUM(CASE WHEN is_late = 1 AND DAYOFWEEK(work_date) != 1
+            AND DAYOFWEEK(work_date) != 1 AND check_out IS NOT NULL $nonHoliday THEN 1 END) AS actual_workdays,
+            COALESCE(SUM(CASE WHEN is_late = 1 AND DAYOFWEEK(work_date) != 1 AND check_out IS NOT NULL
             $nonHoliday THEN late_minutes ELSE 0 END), 0) AS total_late_minutes,
-            COALESCE(SUM(CASE WHEN early_leave = 1 AND DAYOFWEEK(work_date) != 1
+            COALESCE(SUM(CASE WHEN early_leave = 1 AND DAYOFWEEK(work_date) != 1 AND check_out IS NOT NULL
             $nonHoliday THEN early_leave_minutes ELSE 0 END), 0) AS total_early_minutes,
+            COALESCE(SUM(CASE WHEN (is_late = 1 OR early_leave = 1)
+            AND DAYOFWEEK(work_date) != 1 AND check_out IS NOT NULL $nonHoliday
+            THEN GREATEST(0, (CASE WHEN is_late = 1 THEN late_minutes ELSE 0 END)
+            + (CASE WHEN early_leave = 1 THEN early_leave_minutes ELSE 0 END) - 5)
+            ELSE 0 END), 0) AS chargeable_late_early_minutes,
             GROUP_CONCAT(CASE WHEN (is_late = 1 OR early_leave = 1)
-            AND DAYOFWEEK(work_date) != 1 $nonHoliday THEN CONCAT(
+            AND DAYOFWEEK(work_date) != 1 AND check_out IS NOT NULL $nonHoliday THEN CONCAT(
             DATE_FORMAT(work_date, '%%d/%%m'),
             CASE WHEN is_late = 1 AND early_leave = 1 THEN '(T+S)'
             WHEN is_late = 1 THEN '(T)' ELSE '(S)' END) END
@@ -312,7 +317,8 @@ function payrollPenaltyFixture(?int $flag): array
     $fixture = payrollFixture($flag);
     $fixture['attendance'] = [
         'actual_workdays' => 13, 'total_late_minutes' => 36,
-        'total_early_minutes' => 10, 'late_early_dates' => '02/06(T), 03/06(S)',
+        'total_early_minutes' => 10, 'chargeable_late_early_minutes' => 36,
+        'late_early_dates' => '02/06(T), 03/06(S)',
     ];
     $fixture['kpi'] = [
         ['salary_per_day' => 1_000_000, 'salary_actual' => 800_000, 'is_deducted' => 1, 'assign_date' => '2026-06-02'],
