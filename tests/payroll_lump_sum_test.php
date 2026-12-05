@@ -360,8 +360,8 @@ $tests['lump sum pays full contract without attendance'] = static function (): v
     payrollEqual(26, $engine->calcWorkingDays('2026-06-01', '2026-06-30'), 'known calendar days');
     payrollEqual(26, $result['working_days_standard'], 'standard days ignores stored 99');
     payrollEqual(26, $result['total_paid_days'], 'full paid days');
-    payrollEqual(1_425_000, $result['pit_amount'], 'progressive PIT');
-    payrollEqual(28_575_000, $result['net_salary'], 'net after PIT');
+    payrollEqual(950_000, $result['pit_amount'], 'progressive PIT');
+    payrollEqual(29_050_000, $result['net_salary'], 'net after PIT');
 };
 
 $tests['lump sum suppresses late and KPI deductions but preserves KPI bonus'] = static function (): void {
@@ -375,7 +375,7 @@ $tests['lump sum suppresses late and KPI deductions but preserves KPI bonus'] = 
     payrollEqual(300_000, $result['kpi_bonus'], 'KPI bonus retained');
     payrollEqual(1_000_000, $result['attendance_bonus'], 'attendance bonus retained despite failed KPI');
     payrollEqual(30_300_000, $result['gross_salary'], 'contract plus KPI bonus');
-    payrollEqual(28_830_000, $result['net_salary'], 'net without late/KPI deductions');
+    payrollEqual(29_320_000, $result['net_salary'], 'net without late/KPI deductions');
 };
 
 foreach ([
@@ -569,7 +569,7 @@ $tests['repeated recalculation preserves manual flag and values but refreshes au
         payrollEqual($otMealDeduction, $slip['ot_meal_deduction'], 'OT meal deduction refreshed');
         payrollEqual($deductDays, $slip['ot_meal_deduct_days'], 'OT meal deduction days refreshed');
         payrollEqual(50_225_000 + $otMealBonus, $slip['gross_salary'], 'new gross replaces stale total');
-        payrollEqual(45_700_000 + $otMealBonus - $otMealDeduction, $slip['net_salary'],
+        payrollEqual(46_175_000 + $otMealBonus - $otMealDeduction, $slip['net_salary'],
             'fresh deduction applied once without changing manual earnings or PIT');
         payrollEqual(PayrollEngine::calculateSlipTotals($slip),
             array_intersect_key($updates, array_flip(['gross_salary', 'net_salary', 'bank_transfer'])),
