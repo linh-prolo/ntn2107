@@ -1,19 +1,29 @@
 <?php
 require_once $_SERVER['DOCUMENT_ROOT'] . '/erp/config/database.php';
-require_once $_SERVER['DOCUMENT_ROOT'] . '/erp/config/auth.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/erp/config/functions.php';
-requireLogin();
 
-$pdo  = getDBConnection();
-$user = currentUser();
+if (defined('SLIP_PRINT_API_USER_ID')) {
+    // Được gọi từ api/mobile/payslip_print.php: người dùng đã xác thực bằng token của app
+    // và chỉ được xem phiếu lương của chính mình.
+    $pdo       = getDBConnection();
+    $user      = ['id' => (int)SLIP_PRINT_API_USER_ID];
+    $slipId    = (int)SLIP_PRINT_API_SLIP_ID;
+    $isManager = false;
+} else {
+    require_once $_SERVER['DOCUMENT_ROOT'] . '/erp/config/auth.php';
+    requireLogin();
 
-$slipId = (int)($_GET['id'] ?? 0);
-if (!$slipId) {
-    header('Location: /erp/modules/payroll/index.php'); exit;
+    $pdo  = getDBConnection();
+    $user = currentUser();
+
+    $slipId = (int)($_GET['id'] ?? 0);
+    if (!$slipId) {
+        header('Location: /erp/modules/payroll/index.php'); exit;
+    }
+
+    // Quyền: GĐ/KT xem tất cả, nhân viên chỉ xem của mình
+    $isManager = hasRole('director', 'accountant', 'manager');
 }
-
-// Quyền: GĐ/KT xem tất cả, nhân viên chỉ xem của mình
-$isManager = hasRole('director', 'accountant', 'manager');
 
 $sql = "
     SELECT ps.*,

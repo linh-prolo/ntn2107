@@ -6,7 +6,7 @@ import { printPayslip } from '../payslipPrint';
 import { fmtDate, fmtMoney, fmtNumber } from '../format';
 import { colors } from '../theme';
 
-export default function PayslipScreen({ user }) {
+export default function PayslipScreen() {
   const [periods, setPeriods] = useState(null);
   const [selected, setSelected] = useState(null);
   const [slip, setSlip] = useState(null);
@@ -95,14 +95,14 @@ export default function PayslipScreen({ user }) {
           </Card>
           {slip.remark ? <Text style={styles.remark}>Ghi chú: {slip.remark}</Text> : null}
           <Button
-            title="In / Lưu PDF phiếu lương"
+            title="Xem / in phiếu lương chi tiết"
             variant="outline"
             loading={printing}
             onPress={async () => {
               setError('');
               setPrinting(true);
               try {
-                await printPayslip(slip, user);
+                await printPayslip(slip.period_id);
               } catch (e) {
                 setError(e.message || 'Không in được phiếu lương.');
               } finally {

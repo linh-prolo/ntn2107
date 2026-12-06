@@ -117,3 +117,51 @@ export async function api(path, options = {}) {
   }
   return json.data;
 }
+
+/**
+ * Tải một trang HTML từ API (ví dụ phiếu lương chi tiết để in).
+ * Nếu máy chủ trả JSON báo lỗi thì ném ApiError kèm thông báo đó.
+ */
+export async function apiHtml(path, query) {
+  if (!serverUrl) {
+    throw new ApiError('Chưa cấu hình địa chỉ máy chủ.', 0);
+  }
+  let url = serverUrl + '/api/mobile/' + path;
+  if (query) {
+    const qs = Object.keys(query)
+      .map((k) => encodeURIComponent(k) + '=' + encodeURIComponent(String(query[k])))
+      .join('&');
+    if (qs) url += '?' + qs;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  let response;
+  let text;
+  try {
+    response = await fetch(url, {
+      headers: { Accept: 'text/html', ...(token ? { 'X-Auth-Token': token } : {}) },
+      signal: controller.signal,
+    });
+    text = await response.text();
+  } catch (e) {
+    throw new ApiError('Không kết nối được máy chủ. Kiểm tra mạng và địa chỉ máy chủ.', 0);
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (response.status === 401 && token && onUnauthorized) {
+    onUnauthorized();
+  }
+  if (!response.ok || text.trim().charAt(0) === '{') {
+    let msg = 'Không tải được dữ liệu (mã ' + response.status + ').';
+    try {
+      const json = JSON.parse(text);
+      if (json && json.msg) msg = json.msg;
+    } catch (e) {
+      // Giữ thông báo mặc định.
+    }
+    throw new ApiError(msg, response.status);
+  }
+  return text;
+}
