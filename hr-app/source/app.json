@@ -10,24 +10,44 @@
       "supportsTablet": false,
       "infoPlist": {
         "NSCameraUsageDescription": "Ứng dụng cần camera để chụp ảnh xác nhận khi chấm công.",
-        "NSLocationWhenInUseUsageDescription": "Ứng dụng cần vị trí để xác nhận bạn đang ở nơi làm việc khi chấm công."
+        "NSLocationWhenInUseUsageDescription": "Ứng dụng cần vị trí để xác nhận bạn đang ở nơi làm việc khi chấm công.",
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        }
       }
     },
     "android": {
       "package": "com.ntnvn.hr",
-      "permissions": ["CAMERA", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"]
+      "permissions": [
+        "CAMERA",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ]
     },
     "plugins": [
       "expo-secure-store",
       [
         "expo-location",
-        { "locationWhenInUsePermission": "Ứng dụng cần vị trí để xác nhận bạn đang ở nơi làm việc khi chấm công." }
+        {
+          "locationWhenInUsePermission": "Ứng dụng cần vị trí để xác nhận bạn đang ở nơi làm việc khi chấm công."
+        }
       ],
       [
         "expo-image-picker",
-        { "cameraPermission": "Ứng dụng cần camera để chụp ảnh xác nhận khi chấm công.", "microphonePermission": false }
+        {
+          "cameraPermission": "Ứng dụng cần camera để chụp ảnh xác nhận khi chấm công.",
+          "microphonePermission": false
+        }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
     ]
   }
 }

@@ -24,19 +24,21 @@ if errorlevel 1 (
 )
 
 :deps
-cd app
 echo.
 echo [2/3] Cai cac thu vien can thiet...
-call npx expo install expo-secure-store expo-location expo-image-picker expo-notifications expo-device expo-constants expo-status-bar expo-print react-native-webview react-native-safe-area-context
+pushd app
+call npx expo install expo-secure-store expo-location expo-image-picker expo-notifications expo-device expo-constants expo-status-bar expo-print expo-build-properties react-native-webview react-native-safe-area-context
 if errorlevel 1 (
+  popd
   echo [LOI] Khong cai duoc thu vien. Chup man hinh loi va gui lai.
   pause
   exit /b 1
 )
+popd
 
 echo.
 echo [3/3] Chep ma nguon ung dung...
-xcopy /E /Y /I /Q "..\source\*" "." >nul
+node sync.js
 if errorlevel 1 (
   echo [LOI] Khong chep duoc ma nguon.
   pause
@@ -44,5 +46,5 @@ if errorlevel 1 (
 )
 
 echo.
-echo XONG. Bay gio chay file run.bat de mo ung dung tren dien thoai.
+echo XONG. Chay run.bat de thu bang Expo Go, hoac build-android.bat de dong goi file APK.
 pause

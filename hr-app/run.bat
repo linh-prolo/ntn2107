@@ -11,15 +11,20 @@ rem Cai thu vien moi neu ban cap nhat can them
 set NEED_LIBS=
 if not exist app\node_modules\expo-print set NEED_LIBS=1
 if not exist app\node_modules\react-native-webview set NEED_LIBS=1
+if not exist app\node_modules\expo-build-properties set NEED_LIBS=1
 if defined NEED_LIBS (
   echo Dang cai thu vien moi, vui long doi...
   pushd app
-  call npx expo install expo-print react-native-webview
+  call npx expo install expo-print react-native-webview expo-build-properties
   popd
 )
 
 rem Luon dong bo ma nguon moi nhat truoc khi chay
-xcopy /E /Y /I /Q "source\*" "app" >nul
+node sync.js
+if errorlevel 1 (
+  pause
+  exit /b 1
+)
 
 echo ============================================
 echo  Dia chi IP cua may tinh nay (dung de nhap

@@ -9,10 +9,21 @@ App gọi API JSON của ERP tại `/erp/api/mobile/`.
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `source/` | Mã nguồn app (App.js, app.json, src/). Chỉ sửa ở đây. |
+| `source/` | Mã nguồn app (App.js, app.json, eas.json, src/). Chỉ sửa ở đây. |
 | `setup.bat` | Chạy một lần: tạo dự án Expo trong `app/`, cài thư viện, chép `source/` vào. |
-| `run.bat` | Đồng bộ `source/` vào `app/` rồi chạy `npx expo start`. |
+| `run.bat` | Đồng bộ `source/` vào `app/` rồi chạy `npx expo start` để thử bằng Expo Go. |
+| `build-android.bat` | Đóng gói file APK cho Android qua dịch vụ EAS Build của Expo. |
+| `sync.js` | Chép `source/` sang `app/`, giữ lại mã dự án Expo trong `app/app.json`. |
 | `app/` | Dự án Expo sinh ra (không đưa lên Git). |
+
+## Đóng gói APK cho Android
+
+Chạy `build-android.bat`. Script đăng nhập tài khoản Expo, liên kết dự án (`eas init`) và gửi bản build
+lên máy chủ Expo. Khi xong, Expo trả về đường link và mã QR để tải file APK về điện thoại.
+
+Bản build đang cho phép kết nối HTTP thường (`usesCleartextTraffic` trên Android, `NSAllowsArbitraryLoads`
+trên iOS) để thử với máy chủ trong mạng nội bộ. Khi máy chủ thật đã có HTTPS, hãy bỏ hai thiết lập này
+trong `source/app.json` trước khi phát hành.
 
 ## Chạy thử trên điện thoại
 
