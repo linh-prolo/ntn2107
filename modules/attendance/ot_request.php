@@ -118,11 +118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && verifyCSRF($_POST['csrf_token'] ?? 
         $newId = $pdo->lastInsertId();
 
         // Gửi thông báo cho quản lý
-        $managers = $pdo->query("
-            SELECT id FROM users
-            WHERE role_id IN (SELECT id FROM roles WHERE name IN ('production','manager','director'))
-            AND is_active = 1
-        ")->fetchAll();
+        $managers = getRequestNotifyRecipients($pdo, (int)$user['id']);
         foreach ($managers as $mgr) {
             $pdo->prepare("INSERT INTO notifications (user_id, title, message, type, reference_id)
                            VALUES (?, ?, ?, 'ot_request', ?)")

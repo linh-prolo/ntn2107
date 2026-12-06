@@ -48,10 +48,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && verifyCSRF($_POST['csrf_token'] ?? 
     $stmt->execute([$user['id'], $type, $start, $end, $days, $reason]);
 
     // Thông báo cho quản lý sản xuất
-    $managers = $pdo->query("SELECT id FROM users WHERE role_id IN (SELECT id FROM roles WHERE name IN ('production','manager','director'))")->fetchAll();
+    $requestId = (int)$pdo->lastInsertId();
+    $managers = getRequestNotifyRecipients($pdo, (int)$user['id']);
     foreach ($managers as $mgr) {
         $notifStmt = $pdo->prepare("INSERT INTO notifications (user_id, title, message, type, reference_id) VALUES (?, ?, ?, 'leave_request', ?)");
-        $notifStmt->execute([$mgr['id'], 'Đơn xin nghỉ phép mới', $user['full_name'] . ' xin nghỉ từ ' . formatDate($start) . ' đến ' . formatDate($end), $pdo->lastInsertId()]);
+        $notifStmt->execute([$mgr['id'], 'Đơn xin nghỉ phép mới', $user['full_name'] . ' xin nghỉ từ ' . formatDate($start) . ' đến ' . formatDate($end), $requestId]);
     }
 
     setFlash('success', 'Đã gửi đơn xin nghỉ phép thành công!');

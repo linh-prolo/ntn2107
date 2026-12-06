@@ -37,10 +37,7 @@ if (mMethod() === 'POST') {
         ->execute([$user['id'], $type, $start, $end, $days, $reason]);
     $requestId = (int)$pdo->lastInsertId();
 
-    $managers = $pdo->query("
-        SELECT id FROM users
-        WHERE role_id IN (SELECT id FROM roles WHERE name IN ('production', 'manager', 'director')) AND is_active = 1
-    ")->fetchAll(PDO::FETCH_COLUMN);
+    $managers = array_column(getRequestNotifyRecipients($pdo, $user['id']), 'id');
     $notif = $pdo->prepare("INSERT INTO notifications (user_id, title, message, type, reference_id) VALUES (?, ?, ?, 'leave_request', ?)");
     foreach ($managers as $mgr) {
         if ((int)$mgr === $user['id']) continue;
