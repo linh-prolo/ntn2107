@@ -183,7 +183,7 @@ $title = 'Bảng lương chi tiết tháng ' . (int)$period['period_month'] . '/
             <td class="ctr"><?= $i + 1 ?></td>
             <td class="ctr"><?= e($s['employee_code'] ?? '') ?></td>
             <td class="name"><?= e($s['full_name']) ?></td>
-            <td><?= e($s['department_name'] ?? '') ?></td>
+            <td class="name"><?= e($s['department_name'] ?? '') ?></td>
             <td class="ctr"><?= $days($s['actual_workdays']) ?></td>
             <td class="ctr"><?= $days($s['paid_leave_days']) ?></td>
             <td class="ctr"><?= $days($s['total_paid_days']) ?></td>
