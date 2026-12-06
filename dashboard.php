@@ -443,8 +443,7 @@ include 'includes/sidebar.php';
                 <div class="col-6 col-md-2"><a href="/erp/modules/reports/finance.php" class="quick-action-btn">📊<span>Báo cáo TC</span></a></div>
                 <div class="col-6 col-md-2"><a href="/erp/modules/attendance/all_attendance.php" class="quick-action-btn">📋<span>Bảng chấm công</span></a></div>
                 <div class="col-6 col-md-2"><a href="/erp/modules/payroll/index.php" class="quick-action-btn">💰<span>Quản lý lương</span></a></div>
-                <div class="col-6 col-md-2"><a href="/erp/modules/production/orders.php" class="quick-action-btn">🏭<span>Đơn hàng SX</span></a></div>
-                <div class="col-6 col-md-2"><a href="/erp/modules/warehouse/items.php" class="quick-action-btn">📦<span>Quản lý kho</span></a></div>
+                
                 <div class="col-6 col-md-2"><a href="/erp/modules/admin/assets.php" class="quick-action-btn">🖥️<span>Tài sản</span></a></div>
             </div>
         </div>

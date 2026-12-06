@@ -71,7 +71,7 @@ if (mMethod() === 'POST') {
     mOk(['msg' => $decision === 'approved' ? 'Đã duyệt đơn.' : 'Đã từ chối đơn.']);
 }
 
-$levelCase = "CASE r.name WHEN 'employee' THEN 1 WHEN 'production' THEN 2 WHEN 'manager' THEN 3 WHEN 'accountant' THEN 4 WHEN 'director' THEN 5 ELSE 0 END";
+$levelCase = "CASE r.name WHEN 'employee' THEN 1 WHEN 'production' THEN 2 WHEN 'warehouse' THEN 2 WHEN 'manager' THEN 3 WHEN 'accountant' THEN 4 WHEN 'director' THEN 5 ELSE 0 END";
 
 $st = $pdo->prepare("
     SELECT lr.id, lr.leave_type, lr.start_date, lr.end_date, lr.total_days, lr.reason, lr.created_at,

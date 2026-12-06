@@ -11,9 +11,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 header('Content-Type: application/json');
-requireLoginApi();
-requireRoleApi('director');
-ensurePostCsrfApi();
+requireLogin();
+requireRole('director');
+ensurePostCsrf();
 
 $id = (int)($_POST['id'] ?? 0);
 if ($id <= 0) {
