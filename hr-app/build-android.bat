@@ -53,9 +53,13 @@ if errorlevel 1 (
 
 echo [5/5] Gui len may chu Expo de dong goi (khoang 10-20 phut)...
 echo       Neu duoc hoi "Generate a new Android Keystore", tra loi Y.
+echo       Neu duoc hoi "Install and run the Android build on an emulator", tra loi N.
 call npx --yes eas-cli@latest build --platform android --profile preview
 if errorlevel 1 (
-  echo [LOI] Dong goi khong thanh cong. Chup man hinh loi va gui lai.
+  echo.
+  echo Neu o tren da hien duong link "Open this link on your Android devices" thi ban build DA XONG,
+  echo chi la buoc cai len may ao bi bo qua. Mo link do tren dien thoai de cai app.
+  echo Neu khong co link thi dong goi chua thanh cong: chup man hinh loi va gui lai.
   pause
   exit /b 1
 )
