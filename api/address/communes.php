@@ -2,7 +2,7 @@
 require_once $_SERVER['DOCUMENT_ROOT'] . '/erp/config/database.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/erp/config/auth.php';
 header('Content-Type: application/json');
-requireLoginApi();
+requireLogin();
 
 $district_code = trim($_GET['district_code'] ?? '');
 if (empty($district_code)) { echo json_encode([]); exit; }

@@ -26,19 +26,19 @@ if ($customerId > 0) {
         $itemsWhere .= " AND ir.id = ?";
         $itemsParams[] = $iqcReceiptId;
     }
-    $items = fetchAllSafe($pdo, "SELECT pi.id, po.order_no, ir.receipt_no AS iqc_receipt_no, pc.product_code, pc.description,
-                               pi.qty_done, pi.qty_error,
-                               COALESCE(SUM(CASE WHEN di.type = 'done' THEN di.qty_deliver ELSE 0 END), 0) AS delivered_done,
-                               COALESCE(SUM(CASE WHEN di.type = 'error' THEN di.qty_deliver ELSE 0 END), 0) AS delivered_error
-                               FROM production_items pi
-                               JOIN production_orders po ON po.id = pi.order_id
-                               JOIN iqc_receipt_items iri ON iri.id = pi.iqc_item_id
-                               JOIN iqc_receipts ir ON ir.id = po.iqc_receipt_id
-                               JOIN product_codes pc ON pc.id = iri.product_code_id
-                               LEFT JOIN oqc_delivery_items di ON di.production_item_id = pi.id
-                               WHERE $itemsWhere
-                               GROUP BY pi.id
-                               ORDER BY pi.id DESC", $itemsParams);
+$items = fetchAllSafe($pdo, "SELECT pi.id, po.order_no, ir.receipt_no AS iqc_receipt_no, pc.product_code, pc.description,
+                           pi.qty_done, pi.qty_error,
+                           COALESCE(SUM(CASE WHEN di.type = 'done' THEN di.qty_deliver ELSE 0 END), 0) AS delivered_done,
+                           COALESCE(SUM(CASE WHEN di.type = 'error' THEN di.qty_deliver ELSE 0 END), 0) AS delivered_error
+                           FROM production_items pi
+                           JOIN production_orders po ON po.id = pi.order_id
+                           JOIN iqc_receipt_items iri ON iri.id = pi.iqc_item_id
+                           JOIN iqc_receipts ir ON ir.id = iri.receipt_id
+                           JOIN product_codes pc ON pc.id = iri.product_code_id
+                           LEFT JOIN oqc_delivery_items di ON di.production_item_id = pi.id
+                           WHERE $itemsWhere
+                           GROUP BY pi.id
+                           ORDER BY pi.id DESC", $itemsParams);
 }
 
 $csrf = generateCSRF();

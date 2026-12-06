@@ -136,15 +136,6 @@ function ensurePostCsrf(): void {
     }
 }
 
-// ---- CSRF check cho API endpoint (trả JSON thay vì plain text) ----
-function ensurePostCsrfApi(): void {
-    if (!verifyCSRF($_POST['csrf_token'] ?? '')) {
-        http_response_code(403);
-        echo json_encode(['ok' => false, 'msg' => 'CSRF token không hợp lệ. Vui lòng tải lại trang.']);
-        exit();
-    }
-}
-
 function generateDocNo(PDO $pdo, string $type): string {
     $today = date('Y-m-d');
     $pdo->beginTransaction();
@@ -229,11 +220,52 @@ function getRoleLevel(string $role): int {
     return match($role) {
         'employee'   => 1,
         'production' => 2,
+        'warehouse'  => 2,
         'manager'    => 3,
         'accountant' => 4,
         'director'   => 5,
         default      => 0,
     };
+}
+
+/**
+ * Danh sách người nhận thông báo khi một nhân viên gửi đơn nghỉ phép / đăng ký OT.
+ *
+ * - Giám đốc và Kế toán: nhận đơn của mọi phòng ban.
+ * - Tổ trưởng sản xuất và Quản lý: chỉ nhận đơn của nhân viên cùng phòng ban
+ *   (nếu người gửi chưa được gán phòng ban thì mọi quản lý đều nhận).
+ * - Chỉ gửi cho người có cấp cao hơn người gửi (tức là người duyệt được đơn), không gửi cho chính người gửi.
+ *
+ * Trả về mảng các dòng ['id' => user_id].
+ */
+function getRequestNotifyRecipients(PDO $pdo, int $requesterId): array {
+    $st = $pdo->prepare("SELECT u.department_id, r.name AS role FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id = ?");
+    $st->execute([$requesterId]);
+    $requester = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$requester) {
+        return [];
+    }
+    $requesterLevel = getRoleLevel((string)$requester['role']);
+    $deptId         = $requester['department_id'] !== null ? (int)$requester['department_id'] : null;
+
+    $rows = $pdo->query("
+        SELECT u.id, u.department_id, r.name AS role
+        FROM users u JOIN roles r ON r.id = u.role_id
+        WHERE u.is_active = 1 AND r.name IN ('production', 'manager', 'accountant', 'director')
+    ")->fetchAll(PDO::FETCH_ASSOC);
+
+    $recipients = [];
+    foreach ($rows as $row) {
+        if ((int)$row['id'] === $requesterId || getRoleLevel($row['role']) <= $requesterLevel) {
+            continue;
+        }
+        $seesAllDepartments = in_array($row['role'], ['accountant', 'director'], true);
+        $sameDepartment     = $deptId === null || ($row['department_id'] !== null && (int)$row['department_id'] === $deptId);
+        if ($seesAllDepartments || $sameDepartment) {
+            $recipients[] = ['id' => (int)$row['id']];
+        }
+    }
+    return $recipients;
 }
 
 /**

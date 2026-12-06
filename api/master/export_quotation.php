@@ -11,8 +11,8 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
-requireLoginApi();
-requireRoleApi('director', 'accountant', 'manager');
+requireLogin();
+requireRole('director', 'accountant', 'manager');
 
 $pdo        = getDBConnection();
 $customerId = (int)($_GET['customer_id'] ?? 0);

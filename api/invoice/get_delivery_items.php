@@ -2,7 +2,7 @@
 require_once $_SERVER['DOCUMENT_ROOT'] . '/erp/config/database.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/erp/config/auth.php';
 header('Content-Type: application/json');
-requireLoginApi();
+requireLogin();
 
 $pdo = getDBConnection();
 $id  = (int)($_GET['id'] ?? 0);
