@@ -146,7 +146,7 @@ function Main({ user, serverUrl, onLogout }) {
       <View style={{ flex: 1 }}>
         {tab === 'attendance' ? <AttendanceScreen /> : null}
         {tab === 'requests' ? <RequestsScreen /> : null}
-        {tab === 'payslip' ? <PayslipScreen /> : null}
+        {tab === 'payslip' ? <PayslipScreen user={user} /> : null}
         {tab === 'notifications' ? <NotificationsScreen refreshKey={notifKey} onUnreadChange={setUnread} /> : null}
         {tab === 'profile' ? <ProfileScreen user={user} serverUrl={serverUrl} pushStatus={pushStatus} onLogout={onLogout} /> : null}
       </View>

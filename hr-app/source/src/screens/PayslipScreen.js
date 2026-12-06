@@ -1,16 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { api } from '../api';
-import { Card, Choice, Empty, Loading, Notice, Row, SectionTitle } from '../components';
+import { Button, Card, Choice, Empty, Loading, Notice, Row, SectionTitle } from '../components';
+import { printPayslip } from '../payslipPrint';
 import { fmtDate, fmtMoney, fmtNumber } from '../format';
 import { colors } from '../theme';
 
-export default function PayslipScreen() {
+export default function PayslipScreen({ user }) {
   const [periods, setPeriods] = useState(null);
   const [selected, setSelected] = useState(null);
   const [slip, setSlip] = useState(null);
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const [printing, setPrinting] = useState(false);
 
   const loadList = useCallback(async () => {
     setError('');
@@ -92,6 +94,23 @@ export default function PayslipScreen() {
             <Row label="Thực nhận (net)" value={fmtMoney(slip.net_salary)} bold />
           </Card>
           {slip.remark ? <Text style={styles.remark}>Ghi chú: {slip.remark}</Text> : null}
+          <Button
+            title="In / Lưu PDF phiếu lương"
+            variant="outline"
+            loading={printing}
+            onPress={async () => {
+              setError('');
+              setPrinting(true);
+              try {
+                await printPayslip(slip, user);
+              } catch (e) {
+                setError(e.message || 'Không in được phiếu lương.');
+              } finally {
+                setPrinting(false);
+              }
+            }}
+            style={{ marginBottom: 16 }}
+          />
         </View>
       ) : null}
     </ScrollView>

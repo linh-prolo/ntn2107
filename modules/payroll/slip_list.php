@@ -119,6 +119,10 @@ include $_SERVER['DOCUMENT_ROOT'] . '/erp/includes/sidebar.php';
             <button class="btn btn-outline-secondary btn-sm" onclick="printTable()">
                 <i class="fas fa-print me-1"></i>In bảng lương
             </button>
+            <a href="/erp/modules/payroll/payroll_print.php?period_id=<?= $periodId ?>" target="_blank"
+               class="btn btn-outline-primary btn-sm">
+                <i class="fas fa-print me-1"></i>In bảng lương chi tiết
+            </a>
             <?php if ($period['status'] === 'draft' && hasRole('accountant','director')): ?>
             <button class="btn btn-warning btn-sm" onclick="doWorkflow(<?= $periodId ?>, 'submit', this)">
                 <i class="fas fa-paper-plane me-1"></i>Trình GĐ duyệt
