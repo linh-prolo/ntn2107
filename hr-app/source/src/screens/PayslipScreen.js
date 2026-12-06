@@ -1,17 +1,21 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { WebView } from 'react-native-webview';
 import { api } from '../api';
-import { Button, Card, Choice, Empty, Loading, Notice, Row, SectionTitle } from '../components';
-import { printPayslip } from '../payslipPrint';
-import { fmtDate, fmtMoney, fmtNumber } from '../format';
+import { Button, Empty, Loading, Notice } from '../components';
+import { fetchPayslipHtml, printPayslipHtml, toPhoneHtml } from '../payslipPrint';
 import { colors } from '../theme';
 
+/**
+ * Mục Lương: chọn kỳ ở hàng trên, bên dưới hiển thị ngay phiếu lương chi tiết
+ * (cùng mẫu với trang slip_print.php trên web).
+ */
 export default function PayslipScreen() {
   const [periods, setPeriods] = useState(null);
   const [selected, setSelected] = useState(null);
-  const [slip, setSlip] = useState(null);
+  const [html, setHtml] = useState('');
   const [error, setError] = useState('');
-  const [refreshing, setRefreshing] = useState(false);
+  const [loadingSlip, setLoadingSlip] = useState(false);
   const [printing, setPrinting] = useState(false);
 
   const loadList = useCallback(async () => {
@@ -22,8 +26,6 @@ export default function PayslipScreen() {
       setSelected((cur) => (cur && data.items.some((p) => p.period_id === cur) ? cur : data.items.length ? data.items[0].period_id : null));
     } catch (e) {
       setError(e.message);
-    } finally {
-      setRefreshing(false);
     }
   }, []);
 
@@ -33,93 +35,81 @@ export default function PayslipScreen() {
 
   useEffect(() => {
     if (!selected) {
-      setSlip(null);
+      setHtml('');
       return;
     }
     let cancelled = false;
-    setSlip(null);
-    api('payslips.php', { query: { period_id: selected } })
-      .then((d) => { if (!cancelled) setSlip(d); })
-      .catch((e) => { if (!cancelled) setError(e.message); });
+    setHtml('');
+    setError('');
+    setLoadingSlip(true);
+    fetchPayslipHtml(selected)
+      .then((h) => { if (!cancelled) setHtml(h); })
+      .catch((e) => { if (!cancelled) setError(e.message); })
+      .finally(() => { if (!cancelled) setLoadingSlip(false); });
     return () => { cancelled = true; };
   }, [selected]);
 
+  const print = async () => {
+    setError('');
+    setPrinting(true);
+    try {
+      await printPayslipHtml(html);
+    } catch (e) {
+      setError(e.message || 'Không in được phiếu lương.');
+    } finally {
+      setPrinting(false);
+    }
+  };
+
   return (
-    <ScrollView
-      contentContainerStyle={{ padding: 16 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); loadList(); }} />}
-    >
-      <Notice text={error} />
-      {!periods && !error ? <Loading /> : null}
-      {periods && periods.length === 0 ? <Empty text="Chưa có phiếu lương nào được duyệt." /> : null}
-
+    <View style={{ flex: 1 }}>
       {periods && periods.length > 0 ? (
-        <Choice
-          label="Kỳ lương"
-          options={periods.slice(0, 12).map((p) => ({ value: p.period_id, label: 'T' + p.period_month + '/' + p.period_year }))}
-          value={selected}
-          onChange={setSelected}
-        />
-      ) : null}
-
-      {selected && !slip && !error ? <Loading /> : null}
-
-      {slip ? (
-        <View>
-          <Card style={{ alignItems: 'center' }}>
-            <Text style={styles.netLabel}>Thực nhận tháng {slip.period_month}/{slip.period_year}</Text>
-            <Text style={styles.net}>{fmtMoney(slip.net_salary)}</Text>
-            <Text style={styles.period}>{fmtDate(slip.period_from)} – {fmtDate(slip.period_to)}</Text>
-          </Card>
-
-          <Card>
-            <Row label="Ngày công thực tế / chuẩn" value={fmtNumber(slip.workdays.actual) + ' / ' + slip.workdays.standard} />
-            <Row label="Nghỉ phép hưởng lương" value={fmtNumber(slip.workdays.paid_leave)} />
-            <Row label="Tổng ngày tính lương" value={fmtNumber(slip.workdays.total_paid)} bold />
-          </Card>
-
-          {slip.sections.filter((s) => s.lines.length > 0).map((s) => (
-            <View key={s.title}>
-              <SectionTitle>{s.title}</SectionTitle>
-              <Card>
-                {s.lines.map((l) => (
-                  <Row key={l.label} label={l.label} value={(s.title === 'Khấu trừ' ? '-' : '') + fmtMoney(l.amount)} />
-                ))}
-              </Card>
-            </View>
-          ))}
-
-          <Card>
-            <Row label="Tổng thu nhập (gross)" value={fmtMoney(slip.gross_salary)} bold />
-            <Row label="Thực nhận (net)" value={fmtMoney(slip.net_salary)} bold />
-          </Card>
-          {slip.remark ? <Text style={styles.remark}>Ghi chú: {slip.remark}</Text> : null}
-          <Button
-            title="Xem / in phiếu lương chi tiết"
-            variant="outline"
-            loading={printing}
-            onPress={async () => {
-              setError('');
-              setPrinting(true);
-              try {
-                await printPayslip(slip.period_id);
-              } catch (e) {
-                setError(e.message || 'Không in được phiếu lương.');
-              } finally {
-                setPrinting(false);
-              }
-            }}
-            style={{ marginBottom: 16 }}
-          />
+        <View style={styles.bar}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+            {periods.map((p) => {
+              const active = p.period_id === selected;
+              return (
+                <Pressable key={p.period_id} onPress={() => setSelected(p.period_id)} style={[styles.chip, active && styles.chipActive]}>
+                  <Text style={[styles.chipText, active && styles.chipTextActive]}>T{p.period_month}/{p.period_year}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         </View>
       ) : null}
-    </ScrollView>
+
+      {error ? <View style={{ padding: 16, paddingBottom: 0 }}><Notice text={error} /></View> : null}
+      {!periods && !error ? <Loading /> : null}
+      {periods && periods.length === 0 ? <Empty text="Chưa có phiếu lương nào được duyệt." /> : null}
+      {loadingSlip ? <Loading /> : null}
+
+      {html ? (
+        <View style={{ flex: 1 }}>
+          <WebView
+            originWhitelist={['*']}
+            source={{ html: toPhoneHtml(html) }}
+            style={styles.web}
+            javaScriptEnabled={false}
+            scalesPageToFit
+            setBuiltInZoomControls
+            setDisplayZoomControls={false}
+          />
+          <View style={styles.footer}>
+            <Button title="In / Lưu PDF" variant="outline" onPress={print} loading={printing} style={{ minHeight: 42 }} />
+          </View>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  netLabel: { color: colors.muted, fontSize: 14 },
-  net: { fontSize: 30, fontWeight: '800', color: colors.success, marginVertical: 4 },
-  period: { color: colors.muted, fontSize: 13 },
-  remark: { color: colors.muted, fontSize: 13, marginBottom: 16 },
+  bar: { backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.border },
+  chips: { paddingHorizontal: 12, paddingVertical: 10 },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: '#fff', marginRight: 8 },
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { fontSize: 14, color: colors.text },
+  chipTextActive: { color: '#fff', fontWeight: '700' },
+  web: { flex: 1, backgroundColor: '#fff' },
+  footer: { paddingHorizontal: 16, paddingVertical: 8, backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border },
 });

@@ -27,7 +27,7 @@ if errorlevel 1 (
 cd app
 echo.
 echo [2/3] Cai cac thu vien can thiet...
-call npx expo install expo-secure-store expo-location expo-image-picker expo-notifications expo-device expo-constants expo-status-bar expo-print react-native-safe-area-context
+call npx expo install expo-secure-store expo-location expo-image-picker expo-notifications expo-device expo-constants expo-status-bar expo-print react-native-webview react-native-safe-area-context
 if errorlevel 1 (
   echo [LOI] Khong cai duoc thu vien. Chup man hinh loi va gui lai.
   pause

@@ -8,10 +8,13 @@ if not exist app\package.json (
 )
 
 rem Cai thu vien moi neu ban cap nhat can them
-if not exist app\node_modules\expo-print (
-  echo Dang cai thu vien in phieu luong...
+set NEED_LIBS=
+if not exist app\node_modules\expo-print set NEED_LIBS=1
+if not exist app\node_modules\react-native-webview set NEED_LIBS=1
+if defined NEED_LIBS (
+  echo Dang cai thu vien moi, vui long doi...
   pushd app
-  call npx expo install expo-print
+  call npx expo install expo-print react-native-webview
   popd
 )
 
