@@ -140,3 +140,15 @@ Mã nguồn app nằm trong `hr-app/` (xem `hr-app/README.md`). App dùng các e
 - Thông báo đẩy: mọi dòng mới trong bảng `notifications` được `includes/push_service.php` gửi qua Expo Push.
   Thêm cron mỗi phút cho `cron/push_notifications.php` để các thông báo phát sinh trên web cũng được đẩy.
 - Bảng và cột mới (`mobile_api_tokens`, `mobile_login_attempts`, `notifications.pushed_at`) được tạo tự động ở lần gọi API đầu tiên.
+
+---
+
+## Bot báo cáo
+
+`includes/report_bot.php` tự kiểm tra dữ liệu theo quy tắc cố định và lập báo cáo cho bốn mảng:
+chấm công & nhân sự, lương, hóa đơn & công nợ, kho & sản xuất.
+
+- Xem và chạy thủ công: **Báo cáo → Bot báo cáo** (`modules/reports/bot.php`, Giám đốc và Kế toán).
+- Chạy định kỳ: thêm cron `0 7 * * * php /đường-dẫn/erp/cron/report_bot.php` (báo cáo ngày mỗi sáng, thứ Hai thêm báo cáo tuần).
+- Gửi email bằng hàm `mail()` của máy chủ; bật và nhập địa chỉ nhận trong phần Cấu hình của trang bot.
+- Bảng `bot_reports` và `bot_settings` được tạo tự động ở lần mở trang đầu tiên.
