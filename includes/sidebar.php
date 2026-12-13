@@ -250,6 +250,10 @@ elseif (isGroupActive(['/modules/users/index'])) $activeGroup = 'system';
       <ul class="sidebar-submenu" id="grp-reports">
         <li><a class="nav-link <?= isActive('/reports/index') ?>" href="/erp/modules/reports/index.php">
           <i class="fas fa-tachometer-alt"></i><span>Tổng quan</span></a></li>
+        <?php if (hasRole('director','accountant')): ?>
+        <li><a class="nav-link <?= isActive('/reports/bot') ?>" href="/erp/modules/reports/bot.php">
+          <i class="fas fa-robot"></i><span>Bot báo cáo</span></a></li>
+        <?php endif; ?>
     
       </ul>
     </li>
